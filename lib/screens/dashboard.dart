@@ -68,6 +68,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
         return Background(
             child: Stack(
+                fit: StackFit.expand,
                 children: [
                     SingleChildScrollView(
                         padding: const EdgeInsets.fromLTRB(24, 20, 24, 100),

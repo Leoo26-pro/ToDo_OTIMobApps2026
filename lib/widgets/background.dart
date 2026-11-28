@@ -15,6 +15,7 @@ class Background extends StatelessWidget {
     Widget build(BuildContext context) {
         return Scaffold(
             backgroundColor: ColorPalette.background,
+            resizeToAvoidBottomInset: false,
             body: Stack(
                 children: [
                     Positioned(
