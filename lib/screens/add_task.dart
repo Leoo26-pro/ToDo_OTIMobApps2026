@@ -16,6 +16,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     final _descCtrl = TextEditingController();
     final _dateCtrl = TextEditingController();
     String _priority = 'Medium';
+    DateTime? _selectedDate;
 
     @override
     void dispose() {
@@ -42,27 +43,23 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
         ),
     );
 
-    // Merubah template tanggal menjadi datetime
-    DateTime? _parseManualDate(String input) {
-        final parts = input.trim().split(RegExp(r'[/\-]'));
-        if (parts.length != 3) return null;
-        final day = int.tryParse(parts[0]);
-        final month = int.tryParse(parts[1]);
-        final year = int.tryParse(parts[2]);
-        if (day == null || month == null || year == null) return null;
-        if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-        return DateTime(year, month, day);
-    }
+    Future<void> _pickDate() async {
+        final DateTime? picked = await showDatePicker(
+            context: context,
+            initialDate: _selectedDate ?? DateTime.now(),
+            firstDate: DateTime(2020),
+            lastDate: DateTime(2100),
+        );
 
-    // Menghitung selisih hari
-    String _getRemainingDays(DateTime due) {
-        final now = DateTime.now();
-        final today = DateTime(now.year, now.month, now.day);
-        final diff = due.difference(today).inDays;
-
-        if (diff < 0) return 'Terlewat ${diff.abs()} hari';
-        if (diff == 0) return 'Hari ini';
-        return 'Sisa $diff hari';
+        if (picked != null) {
+            final day = picked.day.toString().padLeft(2, '0');
+            final month = picked.month.toString().padLeft(2, '0');
+            final year = picked.year.toString();
+            setState(() {
+                _selectedDate = picked;
+                _dateCtrl.text = '$day/$month/$year';
+            });
+        }
     }
 
     Future<void> _save() async {
@@ -72,24 +69,12 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
             return;
         }
 
-        final rawDate = _dateCtrl.text.trim();
-        DateTime? parsedDate;
-        if (rawDate.isNotEmpty) {
-            parsedDate = _parseManualDate(rawDate);
-            if (parsedDate == null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Format tanggal salah! Gunakan DD/MM/YYYY')),
-                );
-                return;
-            }
-        }
-
         try {
             final createdTask = await ApiService.createTask(
                 title: title,
                 description: _descCtrl.text.trim(),
                 priority: _priority,
-                dueDate: parsedDate,
+                dueDate: _selectedDate,
             );
             if (!mounted) return;
             Navigator.pop(context, createdTask);
@@ -97,7 +82,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
             if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
         }
-    }
+    }   
 
     @override
     Widget build(BuildContext context) {
@@ -167,16 +152,17 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                                         ),
                                         const SizedBox(height: 24),
 
-                                        // Tenggat Waktu (Ketik Manual)
+                                        // Tenggat Waktu
                                         const Text('Tenggat Waktu', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ColorPalette.textDark)),
                                         const SizedBox(height: 8),
                                         SizedBox(
                                             height: 48,
                                             child: TextField(
                                                 controller: _dateCtrl,
-                                                keyboardType: TextInputType.datetime,
+                                                readOnly: true,
+                                                onTap: _pickDate,
                                                 decoration: _fieldStyle(
-                                                    'DD/MM/YYYY (contoh: 30/11/2026)',
+                                                    'Pilih tanggal tenggat',
                                                     suffix: const Icon(Icons.calendar_today_outlined, size: 20, color: ColorPalette.subtitle),
                                                 ),
                                             ),
